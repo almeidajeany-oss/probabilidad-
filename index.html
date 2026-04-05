@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>MGJ ELITE CASINO - UTM DSM 2A</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        :root {
+            --neon-green: #39ff14; --neon-red: #ff073a; --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe; --neon-gold: #ffcc00; --dark-bg: #020205;
+        }
+        body {
+            background-color: var(--dark-bg); color: #fff; font-family: 'Press Start 2P', cursive;
+            margin: 0; overflow-x: hidden; display: flex; flex-direction: column; align-items: center;
+        }
+
+        /* EFECTO TV RETRO */
+        body::before {
+            content: " "; position: fixed; inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            background-size: 100% 4px, 3px 100%; z-index: 100; pointer-events: none;
+        }
+
+        .bg-layer { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+        .gamer-icon { position: absolute; opacity: 0.3; font-size: 2.2rem; animation: floatUp 4s infinite linear; text-shadow: 0 0 15px currentColor; }
+        @keyframes floatUp { from { transform: translateY(110vh); } to { transform: translateY(-20vh); } }
+
+        header {
+            width: 100%; text-align: center; padding: 20px; background: rgba(0,0,0,0.9);
+            border-bottom: 5px solid var(--neon-blue); box-shadow: 0 0 30px var(--neon-purple);
+        }
+
+        .score-hud { background: #000; border: 3px solid var(--neon-green); padding: 12px; margin: 15px; color: var(--neon-green); box-shadow: 0 0 15px var(--neon-green); font-size: 1rem; }
+        
+        nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 95%; max-width: 900px; z-index: 10; margin-bottom: 10px; }
+        .btn-nav { background: #111; border: 2px solid var(--neon-purple); color: var(--neon-purple); padding: 10px 2px; cursor: pointer; font-family: inherit; font-size: 0.35rem; transition: 0.3s; }
+        .btn-nav.active { background: var(--neon-purple); color: #fff; box-shadow: 0 0 15px var(--neon-purple); transform: scale(1.05); }
+
+        .game-card { width: 85%; max-width: 800px; background: rgba(5,5,20,0.95); border: 4px solid var(--neon-blue); border-radius: 20px; padding: 25px; margin: 10px; text-align: center; position: relative; }
+        .section { display: none; min-height: 400px; }
+        .section.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ESTILOS DE JUEGOS */
+        .display-area { font-size: 4rem; margin: 20px; height: 100px; display: flex; align-items: center; justify-content: center; }
+        .mito-box { background: rgba(255,255,255,0.05); border-left: 4px solid var(--neon-gold); padding: 10px; margin: 15px 0; font-size: 0.5rem; text-align: left; line-height: 1.4; color: #ccc; }
+        .mito-box b { color: var(--neon-gold); }
+
+        .wheel-disc { width: 180px; height: 180px; border-radius: 50%; border: 6px solid #fff; margin: 15px auto; background: conic-gradient(red 0% 48%, #111 48% 96%, #39ff14 96% 100%); transition: transform 3s cubic-bezier(0.1, 0, 0.1, 1); }
+        .card-3d { perspective: 1000px; width: 100px; height: 140px; margin: 10px auto; }
+        .card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+        .card-inner.flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; border-radius: 10px; border: 3px solid #fff; }
+        .card-back { background: var(--neon-purple); } .card-front { background: white; color: black; transform: rotateY(180deg); }
+
+        .btn-action { background: transparent; border: 2px solid var(--neon-green); color: var(--neon-green); padding: 12px 20px; cursor: pointer; font-family: inherit; font-size: 0.6rem; margin: 5px; }
+        .btn-action:hover { background: var(--neon-green); color: #000; box-shadow: 0 0 15px var(--neon-green); }
+
+        /* MODAL FINAL */
+        #win-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.97); z-index: 10000; align-items: center; justify-content: center; flex-direction: column; }
+        #pac-canvas { background: #000; border: 4px solid var(--neon-blue); display: none; }
+        .confetti { position: absolute; width: 8px; height: 8px; z-index: 10001; }
+
+        .unmute-banner { background: var(--neon-red); color: #fff; width: 100%; padding: 10px; text-align: center; font-size: 0.5rem; cursor: pointer; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body onclick="unlockAudio()">
+
+<div class="bg-layer" id="bg"></div>
+<div class="unmute-banner" id="audio-unlock">⚠️ CLICK AQUÍ PARA SONIDO Y LUCES ⚠️</div>
+
+<header>
+    <div style="color: var(--neon-gold); font-size: 0.45rem; margin-bottom: 5px;">UNIVERSIDAD TECNOLÓGICA METROPOLITANA</div>
+    <h1 style="font-size: 1.4rem; text-shadow: 0 0 10px var(--neon-blue);">MGJ ELITE CASINO</h1>
+</header>
+
+<div class="score-hud">CRÉDITOS XP: <span id="xp">1000</span></div>
+
+<nav>
+    <button class="btn-nav active" onclick="tab(1)">MONEDA</button>
+    <button class="btn-nav" onclick="tab(2)">RULETA</button>
+    <button class="btn-nav" onclick="tab(3)">CARTAS</button>
+    <button class="btn-nav" onclick="tab(4)">TÓMBOLA</button>
+    <button class="btn-nav" onclick="tab(5)">DADOS</button>
+    <button class="btn-nav" onclick="tab(6)">GACHA</button>
+    <button class="btn-nav" onclick="tab(7)">RNG</button>
+    <button class="btn-nav" onclick="tab(8)">SLOTS</button>
+</nav>
+
+<div class="game-card">
+    <section id="s1" class="section active">
+        <h3>CARA O CRUZ</h3>
+        <div class="display-area" id="c1">🪙</div>
+        <button class="btn-action" onclick="playG1('Cara')">APOSTAR CARA</button>
+        <button class="btn-action" onclick="playG1('Cruz')">APOSTAR CRUZ</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Si salió cara 5 veces, la próxima será cruz".<br>
+            <b>REALIDAD:</b> Cada lanzamiento es independiente. La moneda no tiene memoria.
+        </div>
+        <div id="m1"></div>
+    </section>
+
+    <section id="s2" class="section">
+        <h3>RULETA NEÓN</h3>
+        <div id="disc" class="wheel-disc"></div>
+        <button class="btn-action" style="color:red" onclick="playG2('Rojo')">ROJO</button>
+        <button class="btn-action" style="color:white" onclick="playG2('Negro')">NEGRO</button>
+        <div class="mito-box">
+            <b>MITO:</b> "El rojo está 'caliente' hoy".<br>
+            <b>REALIDAD:</b> La probabilidad de caer en un color es constante en cada giro.
+        </div>
+        <div id="m2"></div>
+    </section>
+
+    <section id="s3" class="section">
+        <h3>SACA EL AS</h3>
+        <div class="card-3d">
+            <div id="card-obj" class="card-inner">
+                <div class="card-face card-back">👾</div>
+                <div id="card-val" class="card-face card-front">🃏</div>
+            </div>
+        </div>
+        <button class="btn-action" onclick="playG3()">VOLTEAR CARTA</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Si barajeas mucho, el As saldrá arriba".<br>
+            <b>REALIDAD:</b> El orden es aleatorio; barajear no cambia la P(As) = 1/52.
+        </div>
+        <div id="m3"></div>
+    </section>
+
+    <section id="s4" class="section">
+        <h3>TÓMBOLA UTM</h3>
+        <div id="tom-area" style="width:120px; height:120px; border:3px solid cyan; border-radius:50%; margin:auto; position:relative; overflow:hidden; background:rgba(0,255,255,0.1)">
+            <div class="ball" style="position:absolute; width:18px; height:18px; background:white; border-radius:50%; top:20px; left:40px;"></div>
+            <div class="ball" style="position:absolute; width:18px; height:18px; background:red; border-radius:50%; top:60px; left:20px;"></div>
+        </div>
+        <button class="btn-action" onclick="playG4()">GIRAR TÓMBOLA</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Las bolas del final tienen más suerte".<br>
+            <b>REALIDAD:</b> El espacio muestral se reduce, pero la selección sigue siendo azar puro.
+        </div>
+        <div id="m4"></div>
+    </section>
+
+    <section id="s5" class="section">
+        <h3>DADOS DOBLES</h3>
+        <div class="display-area" id="d5">🎲🎲</div>
+        <button class="btn-action" onclick="playG5()">LANZAR DADOS</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Sacar un 12 es tan fácil como sacar un 7".<br>
+            <b>REALIDAD:</b> El 7 tiene más combinaciones (6) que el 12 (solo 1).
+        </div>
+        <div id="m5"></div>
+    </section>
+
+    <section id="s6" class="section">
+        <h3>COFRE LEGENDARIO</h3>
+        <div class="display-area" id="g6">🎁</div>
+        <button class="btn-action" onclick="playG6()">ABRIR (50 XP)</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Después de perder 10 veces, el sistema me DEBE un premio".<br>
+            <b>REALIDAD:</b> La probabilidad de 2% no se acumula. Es 2% cada vez.
+        </div>
+        <div id="m6"></div>
+    </section>
+
+    <section id="s7" class="section">
+        <h3>RNG MÍSTICO</h3>
+        <div class="display-area" style="font-size:2rem" id="r7">DEBUG: --</div>
+        <button class="btn-action" onclick="playG7()">GENERAR CÓDIGO</button>
+        <div class="mito-box">
+            <b>MITO:</b> "Puedo predecir el patrón del número aleatorio".<br>
+            <b>REALIDAD:</b> Los algoritmos PRNG son impredecibles para el ojo humano.
+        </div>
+        <div id="m7"></div>
+    </section>
+
+    <section id="s8" class="section">
+        <h3>SLOTS 8-BIT</h3>
+        <div class="display-area" style="background:#000; font-size:3rem; border:2px inset #444;" id="s8_val">🍒|🍒|🍒</div>
+        <button class="btn-action" onclick="playG8()">¡JACKPOT!</button>
+        <div class="mito-box">
+            <b>MITO:</b> "La máquina está a punto de pagar porque no ha dado nada".<br>
+            <b>REALIDAD:</b> Es la 'Falacia del Jugador'. Cada jugada es un evento nuevo.
+        </div>
+        <div id="m8"></div>
+    </section>
+</div>
+
+<div id="win-modal">
+    <div id="gift-ui" onclick="megaCelebration()" style="cursor:pointer; text-align:center;">
+        <h2 style="color:var(--neon-gold); font-size:2.5rem;">¡GANASTE!</h2>
+        <svg width="150" height="150" viewBox="0 0 100 100"><rect x="20" y="40" width="60" height="40" fill="#bc13fe" stroke="#fff"/><rect x="20" y="30" width="60" height="15" fill="#ff00ff" stroke="#fff"/><rect x="45" y="30" width="10" height="50" fill="gold"/></svg>
+        <p>HAZ CLIC PARA ABRIR EL PREMIO</p>
+    </div>
+    <canvas id="pac-canvas" width="550" height="160"></canvas>
+    <h1 id="prize-text" style="display:none; color:var(--neon-green); font-size:4rem; text-shadow:0 0 20px green;">+500 XP</h1>
+</div>
+
+<script>
+    let xp = 1000; let aCtx;
+
+    function unlockAudio() { if(!aCtx) aCtx = new (window.AudioContext || window.webkitAudioContext)(); document.getElementById('audio-unlock').style.display = 'none'; }
+    
+    function sfx(f, type, d, v=0.2) {
+        if(!aCtx) return; const o = aCtx.createOscillator(); const g = aCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, aCtx.currentTime);
+        g.gain.setValueAtTime(v, aCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, aCtx.currentTime + d);
+        o.connect(g); g.connect(aCtx.destination); o.start(); o.stop(aCtx.currentTime + d);
+    }
+
+    // MÚSICA TURBO
+    function turboMusic() {
+        const m = [493, 987, 739, 622, 987, 739, 622, 987, 1100];
+        m.forEach((f, i) => setTimeout(() => sfx(f, 'square', 0.1, 0.25), i * 90));
+    }
+
+    // FONDO DINÁMICO
+    const bg = document.getElementById('bg');
+    const icons = ['🕹️','🎮','👾','👻','⭐','💎','⚡','💊'];
+    for(let i=0; i<30; i++) {
+        let el = document.createElement('div'); el.className = 'gamer-icon';
+        el.innerText = icons[Math.floor(Math.random()*icons.length)];
+        el.style.left = Math.random()*95+'vw'; el.style.animationDuration = (Math.random()*2+3)+'s';
+        el.style.color = `hsl(${Math.random()*360}, 100%, 50%)`;
+        bg.appendChild(el);
+    }
+
+    function tab(n) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById('s'+n).classList.add('active');
+        document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    // CELEBRACIÓN FINAL
+    function megaCelebration() {
+        document.getElementById('gift-ui').style.display = 'none';
+        document.getElementById('prize-text').style.display = 'block';
+        
+        // Confeti Pro
+        for(let i=0; i<60; i++) {
+            let c = document.createElement('div'); c.className = 'confetti';
+            c.style.left = Math.random()*100+'vw'; c.style.top = '-10px';
+            c.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`;
+            document.getElementById('win-modal').appendChild(c);
+            c.animate([{transform:'translateY(0)'},{transform:`translateY(100vh) rotate(${Math.random()*720}deg)`}], {duration: 1500});
+        }
+        startTurboPacman();
+    }
+
+    function startTurboPacman() {
+        const canvas = document.getElementById('pac-canvas'); canvas.style.display = 'block';
+        const ctx = canvas.getContext('2d');
+        let x = -80; let phase = 1; turboMusic();
+
+        function anim() {
+            ctx.clearRect(0,0,550,160);
+            let mouth = Math.abs(Math.sin(Date.now()/40)) * 0.45;
+            if(phase === 1) { // ESCAPE RÁPIDO
+                ctx.fillStyle = "red"; ctx.fillRect(x+130, 60, 45, 45);
+                ctx.fillStyle = "yellow"; ctx.beginPath(); ctx.arc(x, 80, 35, (0.2-mouth)*Math.PI, (1.8+mouth)*Math.PI); ctx.lineTo(x,80); ctx.fill();
+                x += 12; if(x > 600) { phase = 2; x = 600; }
+            } else { // ATAQUE TURBO
+                ctx.fillStyle = "blue"; ctx.fillRect(x-130, 65, 40, 40);
+                ctx.fillStyle = "yellow"; ctx.beginPath(); ctx.arc(x, 80, 35, (1.2-mouth)*Math.PI, (0.8+mouth)*Math.PI); ctx.lineTo(x,80); ctx.fill();
+                x -= 16; if(x < -200) { 
+                    xp += 500; document.getElementById('xp').innerText = xp;
+                    setTimeout(() => document.getElementById('win-modal').style.display = 'none', 800);
+                    return; 
+                }
+            }
+            requestAnimationFrame(anim);
+        }
+        anim();
+    }
+
+    function check(id, win, t) {
+        const m = document.getElementById('m'+id); m.innerText = t;
+        m.style.color = win ? 'var(--neon-green)' : 'var(--neon-red)';
+        if(win) { 
+            document.getElementById('win-modal').style.display='flex'; 
+            document.getElementById('gift-ui').style.display='block';
+            document.getElementById('prize-text').style.display='none';
+            document.getElementById('pac-canvas').style.display='none';
+        } else { sfx(60, 'sawtooth', 0.4, 0.4); xp -= 40; }
+        document.getElementById('xp').innerText = xp;
+    }
+
+    // LÓGICA DE LOS 8 JUEGOS
+    function playG1(b) { let r = Math.random()<0.5?'Cara':'Cruz'; document.getElementById('c1').innerText = r==='Cara'?'🌞':'🦅'; check(1, b===r, b===r?"¡ACERTASTE!":"FALLASTE 💨"); }
+    
+    function playG2(bet) {
+        sfx(200, 'square', 2.5, 0.1);
+        const d = document.getElementById('disc'); const deg = Math.floor(Math.random()*360) + 1440;
+        d.style.transform = `rotate(${deg}deg)`;
+        setTimeout(() => { let a = deg % 360; let res = a < 172 ? 'Rojo' : 'Negro'; check(2, bet===res, "RESULTADO: "+res); }, 2500);
+    }
+
+    function playG3() {
+        const c = document.getElementById('card-obj'); c.classList.remove('flipped');
+        setTimeout(() => { let w = Math.random() < 0.1; document.getElementById('card-val').innerText = w?'🃏':'💀'; c.classList.add('flipped'); check(3, w, w?"¡EL AS!":"NO ES EL AS"); }, 100);
+    }
+
+    function playG4() {
+        sfx(400, 'sawtooth', 0.6);
+        const balls = document.querySelectorAll('.ball');
+        balls.forEach(b => { b.style.left = Math.random()*80+'px'; b.style.top = Math.random()*80+'px'; });
+        setTimeout(() => check(4, Math.random()<0.05, "BOLA EXTRAÍDA"), 800);
+    }
+
+    function playG5() {
+        let d1 = Math.floor(Math.random()*6)+1; let d2 = Math.floor(Math.random()*6)+1;
+        document.getElementById('d5').innerText = "🎲"+d1+" 🎲"+d2;
+        check(5, (d1+d2)===12, "SUMA: "+(d1+d2));
+    }
+
+    function playG6() {
+        xp -= 50; let w = Math.random() < 0.02;
+        document.getElementById('g6').innerText = w ? "🏆" : "💩";
+        check(6, w, w ? "¡ITEM ÉPICO!" : "NADA VALIOSO");
+    }
+
+    function playG7() {
+        let n = Math.floor(Math.random()*1000);
+        document.getElementById('r7').innerText = "VALUE: "+n;
+        check(7, false, "PRNG GENERADO");
+    }
+
+    function playG8() {
+        let i=['🕹️','👾','🍒','💎'];
+        let r=[i[Math.floor(Math.random()*4)], i[Math.floor(Math.random()*4)], i[Math.floor(Math.random()*4)]];
+        document.getElementById('s8_val').innerText = r.join('|');
+        check(8, r[0]===r[1] && r[1]===r[2], "SLOTS RESULT");
+    }
+</script>
+</body>
+</html>
